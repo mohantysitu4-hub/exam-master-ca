@@ -1,0 +1,25 @@
+{
+  "lastUpdated": "2027-01-01",
+  "daily": [
+    {
+      "id": "d-2027-01-01",
+      "date": "01 Jan 2027",
+      "title": "Daily CA Capsule – 1 Jan 2027",
+      "notes": [
+        "Odisha: Naya state scheme update.",
+        "National: Budget 2027 updates.",
+        "Sports: Important tournament highlights."
+      ],
+      "mcqs": [
+        {
+          "q": "Sample CA question 1?",
+          "options": ["Option A", "Option B", "Option C", "Option D"],
+          "ans": 0,
+          "exp": "Short explanation yahan likho."
+        }
+      ]
+    }
+  ],
+  "weekly": [],
+  "monthly": []
+}
