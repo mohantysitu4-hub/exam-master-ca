@@ -1,0 +1,77 @@
+name: Daily CA Auto-Update
+
+on:
+  schedule:
+    - cron: '30 0 * * *' # Roz subah 6:00 AM IST par chalega
+  workflow_dispatch: # Manual "Run" button ke liye
+
+permissions:
+  contents: write
+
+jobs:
+  update-ca:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Fetch latest news & update ca_data.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const https = require("https");
+
+            const RSS_URL = "https://news.google.com/rss/headlines/section/topic/INDIA?hl=en-IN&gl=IN&ceid=IN:en";
+
+            https.get(RSS_URL, (res) => {
+              let xml = "";
+              res.on("data", (c) => xml += c);
+              res.on("end", () => {
+                const items = [...xml.matchAll(/<item>[\s\S]*?<title>(.*?)<\/title>/g)]
+                  .slice(0, 8)
+                  .map(m => m[1].replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&amp;/g, "&"));
+
+                const today = new Date();
+                const dateStr = today.toISOString().split("T")[0];
+                const displayDate = today.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+
+                let data = { lastUpdated: dateStr, daily: [], weekly: [], monthly: [] };
+                if (fs.existsSync("ca_data.json")) {
+                  data = JSON.parse(fs.readFileSync("ca_data.json", "utf8"));
+                }
+
+                data.lastUpdated = dateStr;
+                if (!data.daily.some(d => d.id === "d-" + dateStr)) {
+                  data.daily.unshift({
+                    id: "d-" + dateStr,
+                    date: displayDate,
+                    title: "Daily CA Capsule – " + displayDate,
+                    notes: items.length ? items : ["Check today headlines."],
+                    mcqs: [
+                      {
+                        q: "Today headline highlight: " + (items[0] || "India News"),
+                        options: ["True / Confirmed", "Not related to India", "Cancelled", "None of these"],
+                        ans: 0,
+                        exp: "Auto-fetched from Google News India RSS."
+                      }
+                    ]
+                  });
+                }
+
+                fs.writeFileSync("ca_data.json", JSON.stringify(data, null, 2));
+              });
+            });
+          '
+
+      - name: Commit updated ca_data.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ca_data.json
+          git commit -m "Auto-update daily CA" || exit 0
+          git push
